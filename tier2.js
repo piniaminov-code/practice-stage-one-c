@@ -179,6 +179,8 @@ function saveSession(kidId, sess, items) {
   return rec;
 }
 
+export const avgTimeText = (sec) => (sec < 1 ? 'זמן ממוצע לשאלה: פחות משנייה' : sec === 1 ? 'זמן ממוצע לשאלה: שנייה אחת' : `זמן ממוצע לשאלה: ${sec} שניות`);
+
 // ------------------------------------------------------------------ small UI pieces
 function Btn({ className = '', ...p }) { return h('button', { type: 'button', className: 't2-btn ' + className, ...p }); }
 
@@ -190,7 +192,10 @@ function Keypad({ value, onChange, onSubmit, submitLabel, disabled }) {
   };
   useEffect(() => {
     const f = (e) => {
-      if (disabled || e.target.tagName === 'INPUT') return;
+      const tag = e.target.tagName;
+      if (disabled || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      // Enter on a focused button/link activates that control, not "submit the answer"
+      if (e.key === 'Enter' && (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY')) return;
       if (/^\d$/.test(e.key)) { press(e.key); e.preventDefault(); }
       else if (e.key === 'Backspace') { press('del'); e.preventDefault(); }
       else if (e.key === 'Enter' && value) { onSubmit(); e.preventDefault(); }
@@ -245,11 +250,11 @@ function ProfileSetup({ onDone, existing }) {
     h('label', { className: 't2-field' }, h('span', null, 'הַשֵּׁם'),
       h('input', { value: name, maxLength: 20, onChange: (e) => setName(e.target.value), placeholder: 'שֵׁם', autoComplete: 'off' })),
     h('div', { className: 't2-field' }, h('span', null, 'פּוֹנִים אֵלַי כְּ:'),
-      h('div', { className: 't2-chips', role: 'group' },
+      h('div', { className: 't2-chips', role: 'group', 'aria-label': 'פּוֹנִים אֵלַי כְּ' },
         h(Btn, { className: 'chipb' + (g === 'm' ? ' on' : ''), 'aria-pressed': g === 'm', onClick: () => setG('m') }, 'בֵּן'),
         h(Btn, { className: 'chipb' + (g === 'f' ? ' on' : ''), 'aria-pressed': g === 'f', onClick: () => setG('f') }, 'בַּת'))),
     h('div', { className: 't2-field' }, h('span', null, 'בּוֹחֲרִים דְּמוּת'),
-      h('div', { className: 't2-avs', role: 'group' }, AVATARS.map((a) => h('button', { key: a, type: 'button', className: 't2-avb' + (a === av ? ' on' : ''), 'aria-pressed': a === av, onClick: () => setAv(a) }, a)))),
+      h('div', { className: 't2-avs', role: 'group', 'aria-label': 'בּוֹחֲרִים דְּמוּת' }, AVATARS.map((a) => h('button', { key: a, type: 'button', className: 't2-avb' + (a === av ? ' on' : ''), 'aria-pressed': a === av, onClick: () => setAv(a) }, a)))),
     h(Btn, { className: 'primary big', onClick: save }, existing ? 'שמירה' : 'מַתְחִילִים!'),
     !existing && state.profiles.length > 0 && h(Btn, { className: 'ghost', onClick: () => commit({ ...state, current: state.profiles[0].id }) }, 'בִּטּוּל'));
 }
@@ -282,6 +287,10 @@ function Runner({ kid, sess, sfx, onExit, onFinish }) {
     shownAt.current = Date.now();
     setNum(isTest && ans[it.id] && it.kind === 'num' ? String(ans[it.id].given) : '');
     if (topRef.current) topRef.current.scrollIntoView({ block: 'start', behavior: 'auto' });
+    // if the control that was used is gone, keep keyboard / screen-reader users on the new question
+    const t = topRef.current && topRef.current.querySelector('.t2-runtitle');
+    const ae = document.activeElement;
+    if (t && (!ae || ae === document.body || ae.disabled)) t.focus({ preventScroll: true });
   }, [idx]);
   // clock
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
@@ -290,7 +299,7 @@ function Runner({ kid, sess, sfx, onExit, onFinish }) {
   // after an answer, bring the feedback into view
   useEffect(() => {
     if (isTest) return;
-    requestAnimationFrame(() => { const fb = document.querySelector('.t2-q .fb'); fb && fb.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
+    requestAnimationFrame(() => { const fb = document.querySelector('.t2-q .fb'); if (fb && !fb.contains(document.activeElement) && (document.activeElement === document.body || document.activeElement.disabled)) fb.focus({ preventScroll: true }); fb && fb.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
   }, [ans]);
   const elapsed = (now - sess.started) / 1000;
   const remaining = sess.limitSec ? sess.limitSec - elapsed : null;
@@ -359,12 +368,12 @@ function Runner({ kid, sess, sfx, onExit, onFinish }) {
     h('div', { className: 't2-runbar' },
       h('button', { type: 'button', className: 't2-x', onClick: onExit, 'aria-label': 'יְצִיאָה' }, '✕'),
       h('div', { className: 't2-runmid' },
-        h('div', { className: 't2-runtitle' }, `שְׁאֵלָה ${idx + 1} מִתּוֹךְ ${items.length}`),
+        h('div', { className: 't2-runtitle', tabIndex: -1 }, `שְׁאֵלָה ${idx + 1} מִתּוֹךְ ${items.length}`),
         h('div', { className: 't2-bar', 'aria-hidden': 'true' }, h('i', { style: { width: pct(answeredCount, items.length) + '%' } }))),
       isTest && h('div', { className: 't2-clock' + (remaining !== null && remaining < 60 ? ' warn' : ''), role: 'timer', 'aria-label': remaining !== null ? 'זְמַן שֶׁנִּשְׁאַר' : 'זְמַן' },
         remaining !== null ? '⏱️ ' + fmtTime(remaining) : '🐢 ' + fmtTime(elapsed))),
     isTest && h('div', { className: 't2-map', role: 'group', 'aria-label': 'מַפַּת שְׁאֵלוֹת' }, items.map((x, i) =>
-      h('button', { key: x.id, type: 'button', className: 't2-dot' + (ans[x.id] ? ' done' : '') + (i === idx ? ' cur' : ''), onClick: () => setIdx(i), 'aria-label': `שְׁאֵלָה ${i + 1}` + (ans[x.id] ? ' (נַעֲנְתָה)' : '') }, i + 1))),
+      h('button', { key: x.id, type: 'button', className: 't2-dot' + (ans[x.id] ? ' done' : '') + (i === idx ? ' cur' : ''), onClick: () => setIdx(i), 'aria-current': i === idx ? 'step' : undefined, 'aria-label': `שְׁאֵלָה ${i + 1}` + (ans[x.id] ? ' (נַעֲנְתָה)' : '') }, i + 1))),
     showPassage && h(Passage, { p: it.passage, open: openP || !prevSamePassage, onToggle: () => setOpenP(!openP) }),
     h('div', { className: 't2-q' },
       h('div', { className: 't2-qtype' }, typeInfo ? typeInfo.icon + ' ' + typeInfo.name : ''),
@@ -379,9 +388,9 @@ function Runner({ kid, sess, sfx, onExit, onFinish }) {
           ? h('div', { className: 'kp-show done' + (a.ok ? ' ok' : ' no') }, a.given)
           : h(Keypad, { value: num, onChange: setNum, onSubmit: () => num && answer(num), submitLabel: isTest ? 'שְׁמִירָה' : 'בְּדִיקָה' }),
       isTest && it.kind === 'num' && a.given !== undefined && h('p', { className: 't2-saved' }, '✓ נִשְׁמַר: ', h('bdi', { dir: 'ltr' }, a.given)),
-      hint && h('div', { className: 'fb is-no', role: 'status' },
+      hint && h('div', { className: 'fb is-no', role: 'status', tabIndex: -1 },
         h('strong', null, 'לֹא בְּדִיּוּק. ' + G(kid, 'נַסֵּה', 'נַסִּי') + ' שׁוּב!'), h('span', null, h(Bidi, null, hint))),
-      !isTest && a.done && h('div', { className: 'fb ' + (a.ok ? 'is-ok' : 'is-no'), role: 'status' },
+      !isTest && a.done && h('div', { className: 'fb ' + (a.ok ? 'is-ok' : 'is-no'), role: 'status', tabIndex: -1 },
         h('strong', null, a.ok ? (a.firstOk ? 'נָכוֹן, כָּל הַכָּבוֹד!' : 'נָכוֹן! הִצְלַחְתָּ בַּנִּסָּיוֹן הַשֵּׁנִי.'.replace('הִצְלַחְתָּ', G(kid, 'הִצְלַחְתָּ', 'הִצְלַחְתְּ'))) : 'כִּמְעַט. ' + G(kid, 'בּוֹא', 'בּוֹאִי') + ' נָבִין יַחַד.'),
         !a.ok && h('span', { className: 'ans' }, 'הַתְּשׁוּבָה: ', h(Bidi, null, it.kind === 'mc' ? it.options[it.answer] : String(it.answer))),
         h('span', null, h(Bidi, null, it.why)))),
@@ -390,7 +399,7 @@ function Runner({ kid, sess, sfx, onExit, onFinish }) {
       canNext && !last && h(Btn, { className: 'primary', onClick: () => setIdx(idx + 1) }, isTest && !a.given ? 'דִּלּוּג ←' : 'לַשְּׁאֵלָה הַבָּאָה ←'),
       canNext && last && !isTest && h(Btn, { className: 'primary', onClick: () => finish(false) }, 'סִיּוּם 🎉'),
       isTest && h(Btn, { className: last ? 'primary' : 'ghost', onClick: () => (answeredCount < items.length ? setConfirmEnd(true) : finish(false)) }, 'סִיּוּם הַמִּבְחָן')),
-    confirmEnd && h('div', { className: 't2-confirm', role: 'alertdialog', 'aria-label': 'סִיּוּם' },
+    confirmEnd && h('div', { className: 't2-confirm', role: 'alertdialog', 'aria-label': 'סִיּוּם', ref: (el) => { if (el && !el.contains(document.activeElement)) { const b = el.querySelector('.ghost'); b && b.focus(); } } },
       h('p', null, `יֵשׁ עוֹד ${items.length - answeredCount} ${items.length - answeredCount === 1 ? 'שְׁאֵלָה' : 'שְׁאֵלוֹת'} בְּלִי תְּשׁוּבָה. לְסַיֵּם בְּכָל זֹאת?`),
       h('div', { className: 't2-row' },
         h(Btn, { className: 'primary', onClick: () => finish(false) }, 'כֵּן, לְסַיֵּם'),
@@ -404,6 +413,7 @@ function praise(p) {
   if (p >= 50) return '👍 עֲבוֹדָה טוֹבָה!';
   return '💪 מַמְשִׁיכִים לְהִתְאַמֵּן!';
 }
+export const reviewStatusText = (r) => (r.firstOk ? 'נָכוֹן' : r.ok ? 'נָכוֹן בַּנִּסָּיוֹן הַשֵּׁנִי' : 'לֹא נָכוֹן');
 function Review({ rec, kid }) {
   const got = Object.fromEntries(rec.items.map((r) => [r.id, r]));
   // tests list every question (also the unanswered ones), practice lists what was answered
@@ -420,7 +430,7 @@ function Review({ rec, kid }) {
       h('button', { type: 'button', className: 't2-rv-h', 'aria-expanded': open.has(r.id), onClick: () => toggle(r.id) },
         h('span', { className: 't2-rv-mark', 'aria-hidden': 'true' }, r.firstOk ? '✓' : r.ok ? '↻' : '✗'),
         h('span', { className: 't2-rv-q' }, it.kind === 'num' ? h('bdi', { dir: 'ltr' }, it.q) : h(Bidi, null, it.q)),
-        h('span', { className: 'sr' }, r.firstOk ? 'נָכוֹן' : 'לֹא נָכוֹן')),
+        h('span', { className: 'sr' }, reviewStatusText(r))),
       open.has(r.id) && h('div', { className: 't2-rv-b' },
         it.passage && h('p', { className: 't2-sub' }, '📖 ', it.passage.title),
         h('p', null, h('b', null, 'הַתְּשׁוּבָה שֶׁלִּי: '), h(Bidi, null, show(it, rec.mode === 'test' ? r.given : (r.wrong && r.wrong[0] !== undefined ? r.wrong[0] : r.given)))),
@@ -442,7 +452,7 @@ function Results({ rec, kid, timeUp, onAgain, onMenu, onFixMistakes, sfx }) {
   return h('div', { className: 't2-results' },
     timeUp && h('div', { className: 't2-timeup', role: 'status' }, '⏰ הַזְּמַן נִגְמַר!'),
     h('div', { className: 't2-card t2-score' },
-      h('div', { className: 't2-praise' }, praise(p)),
+      h('div', { className: 't2-praise', tabIndex: -1, ref: (el) => { if (el && (document.activeElement === document.body || !document.activeElement)) el.focus({ preventScroll: true }); } }, praise(p)),
       h('div', { className: 't2-big' }, h('bdi', { dir: 'ltr' }, `${rec.score}/${rec.total}`)),
       h('div', { className: 't2-sub' }, rec.mode === 'test' ? 'נְכוֹנוֹת בַּמִּבְחָן' : 'נְכוֹנוֹת בַּנִּסָּיוֹן הָרִאשׁוֹן'),
       h('div', { className: 't2-facts' },
@@ -524,11 +534,11 @@ function Session({ kid, mode, params, sfx }) {
       resumeCard,
       h('div', { className: 't2-card' },
         h('div', { className: 't2-field' }, h('span', null, 'אֹרֶךְ'),
-          h('div', { className: 't2-chips', role: 'group' }, Object.entries(TEST_PLANS).map(([k, v]) =>
+          h('div', { className: 't2-chips', role: 'group', 'aria-label': 'אֹרֶךְ' }, Object.entries(TEST_PLANS).map(([k, v]) =>
             h(Btn, { key: k, className: 'chipb' + (opts.plan === k ? ' on' : ''), 'aria-pressed': opts.plan === k, onClick: () => setOpts({ ...opts, plan: k }) },
               k === 'full' ? 'מָלֵא' : 'קָצָר', h('small', null, `${v.n} שְׁאֵלוֹת`))))),
         h('div', { className: 't2-field' }, h('span', null, 'שָׁעוֹן'),
-          h('div', { className: 't2-chips', role: 'group' },
+          h('div', { className: 't2-chips', role: 'group', 'aria-label': 'שָׁעוֹן' },
             h(Btn, { className: 'chipb' + (opts.timed ? ' on' : ''), 'aria-pressed': opts.timed, onClick: () => setOpts({ ...opts, timed: true }) }, '⏱️ עִם שָׁעוֹן', h('small', null, `${P.minutes} דַּקּוֹת`)),
             h(Btn, { className: 'chipb' + (!opts.timed ? ' on' : ''), 'aria-pressed': !opts.timed, onClick: () => setOpts({ ...opts, timed: false }) }, '🐢 בְּלִי שָׁעוֹן', h('small', null, 'בְּקֶצֶב שֶׁלִּי')))),
         h('p', { className: 't2-sub' }, `בַּמִּבְחָן: ${P.reading === 1 ? 'קֶטַע קְרִיאָה אֶחָד' : P.reading + ' קִטְעֵי קְרִיאָה'}, חֶשְׁבּוֹן, בְּעָיוֹת מִלּוּלִיּוֹת וְסִדְרוֹת.`),
@@ -558,10 +568,10 @@ function Session({ kid, mode, params, sfx }) {
       })),
     h('div', { className: 't2-card' },
       !isReading && h('div', { className: 't2-field' }, h('span', null, 'רָמָה'),
-        h('div', { className: 't2-chips', role: 'group' }, [['all', 'הַכֹּל'], ['1', 'קַל'], ['2', 'בֵּינוֹנִי'], ['3', 'מְאַתְגֵּר']].map(([v, l]) =>
+        h('div', { className: 't2-chips', role: 'group', 'aria-label': 'רָמָה' }, [['all', 'הַכֹּל'], ['1', 'קַל'], ['2', 'בֵּינוֹנִי'], ['3', 'מְאַתְגֵּר']].map(([v, l]) =>
           h(Btn, { key: v, className: 'chipb' + (opts.level === v ? ' on' : ''), 'aria-pressed': opts.level === v, onClick: () => setOpts({ ...opts, level: v }) }, l)))),
       h('div', { className: 't2-field' }, h('span', null, isReading ? 'כַּמָּה קְטָעִים?' : 'כַּמָּה שְׁאֵלוֹת?'),
-        h('div', { className: 't2-chips', role: 'group' }, (isReading ? [[4, 'קֶטַע 1'], [8, '2 קְטָעִים'], [12, '3 קְטָעִים']] : [[5, '5'], [10, '10'], [15, '15']]).map(([v, l]) =>
+        h('div', { className: 't2-chips', role: 'group', 'aria-label': isReading ? 'כַּמָּה קְטָעִים?' : 'כַּמָּה שְׁאֵלוֹת?' }, (isReading ? [[4, 'קֶטַע 1'], [8, '2 קְטָעִים'], [12, '3 קְטָעִים']] : [[5, '5'], [10, '10'], [15, '15']]).map(([v, l]) =>
           h(Btn, { key: v, className: 'chipb' + (opts.len === v ? ' on' : ''), 'aria-pressed': opts.len === v, onClick: () => setOpts({ ...opts, len: v }) }, l)))),
       h(Btn, { className: 'primary big', onClick: () => start(opts) }, 'מַתְחִילִים ←')),
     h('button', { type: 'button', className: 't2-card t2-mistakes', disabled: !mistakesN, onClick: () => start({ mistakes: true, len: 10 }) },
@@ -682,7 +692,7 @@ function ParentView() {
       h('section', { className: 't2-card' }, h('h3', null, 'לפי סוג שאלה'),
         TYPES.map((t) => { const v = st.byType[t.id] || { n: 0, ok: 0, ms: 0 };
           return h(Fragment, { key: t.id }, h(Bar, { value: v.ok, total: v.n, label: t.icon + ' ' + t.name.replace(/[֑-ׇ]/g, '') }),
-            v.n > 0 && h('div', { className: 't2-sub t2-ms' }, (() => { const sec = Math.round(v.ms / v.n / 1000); return sec < 1 ? 'זמן ממוצע לשאלה: פחות משנייה' : `זמן ממוצע לשאלה: ${sec} שניות`; })())); })),
+            v.n > 0 && h('div', { className: 't2-sub t2-ms' }, (() => { const sec = Math.round(v.ms / v.n / 1000); return avgTimeText(sec); })())); })),
       h('section', { className: 't2-card' }, h('h3', null, 'מה הולך טוב ומה כדאי לחזק'),
         weak.length ? h('div', null, h('p', null, h('b', null, 'כדאי לחזק:')),
           weak.map((w) => h('div', { key: w.k, className: 't2-rec' }, h(Bar, { value: w.ok, total: w.n, label: SKILLS[w.k] || w.k }),
