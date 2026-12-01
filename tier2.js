@@ -184,6 +184,24 @@ export const avgTimeText = (sec) => (sec < 1 ? 'זמן ממוצע לשאלה: פ
 // ------------------------------------------------------------------ small UI pieces
 function Btn({ className = '', ...p }) { return h('button', { type: 'button', className: 't2-btn ' + className, ...p }); }
 
+// Did focus reach the current control with the keyboard (Tab) or with a pointer (mouse/touch)?
+// (:focus-visible can't tell: browsers switch it on as soon as any key is pressed.)
+let focusByKeyboard = false;
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', () => { focusByKeyboard = false; }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Tab') focusByKeyboard = true; }, true);
+}
+const keyboardFocused = () => focusByKeyboard;
+// When the control that had focus disappears, give focus to the page heading instead of losing it.
+function keepFocus() {
+  requestAnimationFrame(() => {
+    const a = document.activeElement;
+    if (a && a !== document.body && a.isConnected) return;
+    const t = document.querySelector('main.t2 h1');
+    if (t) t.focus({ preventScroll: true });
+  });
+}
+
 function Keypad({ value, onChange, onSubmit, submitLabel, disabled }) {
   const press = (k) => {
     if (disabled) return;
@@ -194,8 +212,9 @@ function Keypad({ value, onChange, onSubmit, submitLabel, disabled }) {
     const f = (e) => {
       const tag = e.target.tagName;
       if (disabled || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-      // Enter on a focused button/link activates that control, not "submit the answer"
-      if (e.key === 'Enter' && (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY')) return;
+      // Enter on a control reached with the keyboard activates that control, not "submit the answer".
+      // A control that only has focus from a mouse/touch tap leaves Enter to the keypad (submit).
+      if (e.key === 'Enter' && (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY') && keyboardFocused()) return;
       if (/^\d$/.test(e.key)) { press(e.key); e.preventDefault(); }
       else if (e.key === 'Backspace') { press('del'); e.preventDefault(); }
       else if (e.key === 'Enter' && value) { onSubmit(); e.preventDefault(); }
@@ -238,11 +257,13 @@ function ProfileSetup({ onDone, existing }) {
     if (existing) {
       commit({ ...state, profiles: state.profiles.map((p) => (p.id === existing.id ? { ...p, name: nm, g, avatar: av } : p)) });
       onDone && onDone(existing.id);
+      keepFocus();
       return;
     }
     const id = uid();
     commit({ ...state, profiles: [...state.profiles, { id, name: nm, g, avatar: av, created: Date.now() }], current: id });
     onDone && onDone(id);
+    keepFocus();
   };
   return h('div', { className: 't2-card t2-setup-kid' },
     !existing && h('h2', null, 'מִי מְתַרְגֵּל הַיּוֹם?'),
@@ -511,13 +532,13 @@ function Session({ kid, mode, params, sfx }) {
 
   if (view === 'run' && sess) {
     return h(Runner, { kid, sess, sfx,
-      onExit: () => { setView('menu'); setSess(null); window.scrollTo(0, 0); },
+      onExit: () => { setView('menu'); setSess(null); window.scrollTo(0, 0); keepFocus(); },
       onFinish: (rec, timeUp) => { setResult({ rec, timeUp }); setView('results'); window.scrollTo(0, 0); } });
   }
   if (view === 'results' && result) {
     return h(Results, { rec: result.rec, kid, timeUp: result.timeUp, sfx,
       onAgain: () => start(opts),
-      onMenu: () => { setView('menu'); window.scrollTo(0, 0); },
+      onMenu: () => { setView('menu'); window.scrollTo(0, 0); keepFocus(); },
       onFixMistakes: (ids) => start({ ids, len: ids.length }) });
   }
 
@@ -618,11 +639,13 @@ function Activity({ days }) {
   const list = [];
   for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); list.push({ k: dayKey(d), d }); }
   const max = Math.max(1, ...list.map((x) => days[x.k] || 0));
-  return h('div', { className: 't2-act', role: 'img', 'aria-label': 'שאלות ביום, 14 הימים האחרונים' },
+  return h('div', { className: 't2-act', role: 'img', 'aria-label': activityLabel(list, days) },
     list.map(({ k, d }) => h('div', { key: k, className: 't2-act-c', title: `${d.toLocaleDateString('he-IL')}: ${days[k] || 0}` },
       h('i', { style: { height: Math.round(((days[k] || 0) / max) * 100) + '%' }, className: days[k] ? '' : 'z' }),
       h('span', null, d.getDate()))));
 }
+const SAVE_OFF_TEXT = 'שמירה במכשיר אינה זמינה כרגע (אולי גלישה פרטית). ההתקדמות תישמר רק כל עוד הדף פתוח.';
+export const activityLabel = (list, days) => 'שאלות ביום, 14 הימים האחרונים: ' + list.map(({ k, d }) => `${d.getDate()}.${d.getMonth() + 1}: ${days[k] || 0}`).join(', ');
 function ParentView() {
   const s = useStore();
   const [sel, setSel] = useState(s.current && s.current !== '__new' ? s.current : s.profiles[0] && s.profiles[0].id);
@@ -661,7 +684,12 @@ function ParentView() {
   if (!kid) {
     return h('div', { className: 't2-parent' }, header,
       h('div', { className: 't2-card' }, h('p', null, 'עדיין אין פרופיל. אפשר ליצור פרופיל לכל ילד, וכל אחד יקבל מעקב משלו.'),
-        h(Btn, { className: 'primary', onClick: () => { commit({ ...state, current: '__new' }); go('train'); } }, '+ הוספת ילד/ה')),
+        h(Btn, { className: 'primary', onClick: () => { commit({ ...state, current: '__new' }); go('train'); } }, '+ הוספת ילד/ה'),
+        h('div', { className: 't2-row wrap no-print' },
+          h(Btn, { className: 'ghost sm', onClick: () => fileRef.current && fileRef.current.click() }, '⬆️ טעינת גיבוי'),
+          h('input', { ref: fileRef, type: 'file', accept: 'application/json,.json', hidden: true, onChange: importData })),
+        msg && h('p', { className: 't2-sub', role: 'status' }, msg),
+        !saveOk && h('p', { className: 't2-warn', role: 'alert' }, SAVE_OFF_TEXT)),
       sets && h(SetsCard, { sets }));
   }
   const kd = kidData(s, kid.id);
@@ -737,10 +765,10 @@ function ParentView() {
           : h(Btn, { className: 'ghost sm', onClick: () => setConfirm('reset') }, 'איפוס ההתקדמות'),
         confirm === 'del' ? h(Btn, { className: 'danger sm', onClick: () => {
             const profiles = state.profiles.filter((p) => p.id !== kid.id); const kids = { ...state.kids }; delete kids[kid.id];
-            commit({ ...state, profiles, kids, current: profiles[0] ? profiles[0].id : null }); setSel(profiles[0] && profiles[0].id); setConfirm(null); } }, `למחוק את ${kid.name}? לחצו שוב`)
+            commit({ ...state, profiles, kids, current: profiles[0] ? profiles[0].id : null }); setSel(profiles[0] && profiles[0].id); setConfirm(null); keepFocus(); } }, `למחוק את ${kid.name}? לחצו שוב`)
           : h(Btn, { className: 'ghost sm', onClick: () => setConfirm('del') }, 'מחיקת הפרופיל')),
       msg && h('p', { className: 't2-sub', role: 'status' }, msg),
-      !saveOk && h('p', { className: 't2-warn', role: 'alert' }, 'שמירה במכשיר אינה זמינה כרגע (אולי גלישה פרטית). ההתקדמות תישמר רק כל עוד הדף פתוח.')));
+      !saveOk && h('p', { className: 't2-warn', role: 'alert' }, SAVE_OFF_TEXT)));
 }
 function SetsCard({ sets }) {
   return h('section', { className: 't2-card' }, h('h3', null, 'הסטים המקוריים'),
@@ -778,7 +806,7 @@ export function Shell({ Sets, sfx }) {
   return h(Fragment, null,
     h('div', { hidden: route.tab !== 'sets' }, h(Sets)),
     route.tab !== 'sets' && h('main', { className: 'practice-page t2', dir: 'rtl', lang: 'he' },
-      h('h1', { className: 'sr' }, (NAV.find((n) => n.id === route.tab) || NAV[0]).label),
+      h('h1', { className: 'sr', tabIndex: -1 }, (NAV.find((n) => n.id === route.tab) || NAV[0]).label),
       needKid ? h(ProfileSetup, null)
       : route.tab === 'parent' ? h(ParentView)
       : h(Fragment, null, h(ProfileBar, { s, kid }), h(Session, { key: route.tab + kid.id, kid, mode: route.tab === 'test' ? 'test' : 'practice', params: route.params, sfx }))),

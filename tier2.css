@@ -22,11 +22,11 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .t2-btn.primary{background:#6a4ce0;color:#fff;box-shadow:0 3px #4a32b8}
 .t2-btn.primary:active{transform:translateY(2px);box-shadow:0 1px #4a32b8}
 .t2-btn.big{width:100%;min-height:54px;font-size:1.15rem;margin-top:12px}
-.t2-btn.sm{min-height:40px;padding:0 14px;font-size:.95rem}
+.t2-btn.sm{min-height:44px;padding:0 14px;font-size:.95rem}
 .t2-btn.ghost{background:#fff}
 .t2-btn.danger{background:#c23a2b;border-color:#c23a2b;color:#fff}
 .t2-btn:disabled{opacity:.45;cursor:default}
-.t2-link{background:none;border:0;color:#4a32b8;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;min-height:40px;padding:0 6px}
+.t2-link{background:none;border:0;color:#4a32b8;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 6px;white-space:nowrap}
 
 /* chips */
 .t2-field{display:flex;flex-direction:column;gap:6px;margin:10px 0}
@@ -44,7 +44,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .t2-av.big{font-size:2.6rem}
 .t2-pname{font-weight:800;color:#4a32b8;font-size:1.1rem}
 .t2-switch{margin-inline-start:auto}
-.t2-switch select{min-height:40px;border-radius:12px;border:2px solid #c9b8ff;font:inherit;background:#fff;color:#32274a;max-width:150px}
+.t2-switch select{min-height:44px;border-radius:12px;border:2px solid #c9b8ff;font:inherit;background:#fff;color:#32274a;max-width:150px}
 .t2-pbar .t2-link{margin-inline-start:auto}
 .t2-switch+.t2-link{margin-inline-start:0}
 .t2-avs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
@@ -57,7 +57,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 /* practice menu */
 .t2-types{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .t2-type{--c:#6a4ce0;--t:#efeaff;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:start;min-height:92px;padding:12px;border-radius:20px;border:2px solid color-mix(in srgb,var(--c) 30%,#fff);background:#fff;font:inherit;color:#32274a;cursor:pointer;box-shadow:0 3px color-mix(in srgb,var(--c) 25%,#fff)}
-.t2-type.calc{--c:#1670bd;--t:#e4f2ff}.t2-type.word{--c:#b5560c;--t:#fff0dc}.t2-type.ser{--c:#0b7f5c;--t:#def7ee}.t2-type.read{--c:#6a4ce0;--t:#efeaff}.t2-type.mix{--c:#bd2f62;--t:#ffe6ef}
+.t2-type.calc{--c:#1670bd;--t:#e4f2ff}.t2-type.word{--c:#a9500b;--t:#fff0dc}.t2-type.ser{--c:#0a7656;--t:#def7ee}.t2-type.read{--c:#6a4ce0;--t:#efeaff}.t2-type.mix{--c:#bd2f62;--t:#ffe6ef}
 .t2-type.on{background:var(--t);border-color:var(--c);box-shadow:0 3px var(--c)}
 .t2-type-i{font-size:1.7rem;line-height:1.2}
 .t2-type-n{font-weight:800;color:var(--c);font-size:1.05rem}
@@ -73,7 +73,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .t2-run.calc{--sc:#1670bd;--st:#e4f2ff}.t2-run.word{--sc:#b5560c;--st:#fff0dc}.t2-run.ser{--sc:#0b7f5c;--st:#def7ee}
 .t2-run{scroll-margin-top:0}
 .t2-runbar{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;background:#6a4ce0;color:#fff;border-radius:0 0 20px 20px;padding:10px 12px;margin:0 -4px 12px;box-shadow:0 4px #4a32b8}
-.t2-x{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:#ffffff33;color:#fff;font-size:1.1rem;cursor:pointer}
+.t2-x{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:#ffffff33;color:#fff;font-size:1.1rem;cursor:pointer}
 .t2-runmid{flex:1;min-width:0}
 .t2-runtitle{font-weight:800}
 .t2-bar{height:10px;background:#ffffff40;border-radius:999px;margin-top:6px;overflow:hidden}
@@ -132,8 +132,8 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .t2-rv{border:2px solid #e4dcff;border-radius:16px;margin:8px 0;background:#fff;overflow:hidden}
 .t2-rv.ok{border-color:#a8e0bf}.t2-rv.no{border-color:#ffc0a8}.t2-rv.mid{border-color:#ffd98a}
 .t2-rv-h{display:flex;gap:10px;align-items:flex-start;width:100%;min-height:48px;background:none;border:0;font:inherit;color:#32274a;text-align:start;padding:10px 12px;cursor:pointer;line-height:1.5}
-.t2-rv-mark{flex:none;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:#fff;background:#2f9e5f}
-.t2-rv.no .t2-rv-mark{background:#d4542e}.t2-rv.mid .t2-rv-mark{background:#c98a00}
+.t2-rv-mark{flex:none;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:#fff;background:#1f7f4a}
+.t2-rv.no .t2-rv-mark{background:#b5431f}.t2-rv.mid .t2-rv-mark{background:#8f6200}
 .t2-rv-b{padding:0 14px 12px;border-top:1px dashed #e4dcff}
 .t2-rv-b p{margin:8px 0;line-height:1.6}
 .t2-why{background:#faf7ff;border-radius:12px;padding:8px 10px}
@@ -163,9 +163,10 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .t2-tbl{width:100%;border-collapse:collapse;font-size:.9rem}
 .t2-tbl th,.t2-tbl td{text-align:start;padding:6px 4px;border-bottom:1px solid #efeaff}
 .t2-tbl th{color:#5b4a86;font-weight:700}
-.t2-mis{border:2px solid #ffe0cc;border-radius:14px;padding:8px 12px;margin:8px 0;background:#fffaf6}
+.t2-mis{border:2px solid #ffe0cc;border-radius:14px;padding:2px 12px;margin:8px 0;background:#fffaf6}
+.t2-mis[open]{padding-bottom:8px}
 .t2-mis summary{cursor:pointer;font-weight:700;line-height:1.5}
-.t2 details>summary{cursor:pointer;font-weight:700;color:#4a32b8;min-height:32px}
+.t2 details>summary{cursor:pointer;font-weight:700;color:#4a32b8;min-height:44px;padding-block:10px;box-sizing:border-box}
 .t2-flag{background:#fff8d9;border-radius:12px;padding:8px 10px;line-height:1.6}
 .t2-warn{background:#fff0d6;border-radius:12px;padding:8px 10px;color:#6b3a00}
 .t2-empty{background:#fff8d9;border-color:#ffd23f}
@@ -188,3 +189,9 @@ body.t2-running{padding-bottom:24px}
 body.t2-running .t2-tabbar{display:none}
 .t2-q .fb{scroll-margin-bottom:90px}
 .t2 h2.t2-h3{margin:18px 0 10px;font-size:1.15rem;color:#4a32b8;padding:0}
+/* AA focus indicator: the bundle's #ffb400 ring is 1.8:1 on the light page; same hue, darker (>=3:1).
+   On the purple question bar the bright ring already passes (3.2:1), so it stays there. */
+button:focus-visible,input:focus-visible{outline-color:#b27e00}
+.t2-runbar :focus-visible{outline-color:#ffb400}
+/* review rows sit in an overflow:hidden card: draw their focus ring inside so it isn't clipped to one line */
+.t2-rv-h:focus-visible{outline-offset:-4px}
