@@ -1,5 +1,9 @@
 /* Tier 2 screens: same palette and shapes as the original sets page. */
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+/* keep keyboard focus from scrolling in under the fixed tab bar */
+html{scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+/* ...and on the sets page in under the sticky star bar (.hud is about 114px with its shadow) */
+html:has(.hud){scroll-padding-top:124px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* bottom tab bar */

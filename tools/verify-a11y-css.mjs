@@ -76,5 +76,9 @@ checks++; if (decl('.t2-link', 'white-space') !== 'nowrap') fails.push('.t2-link
 // review rows live in an overflow:hidden card: their focus ring must be drawn inside (negative offset)
 checks++; { const o = decl('.t2-rv-h:focus-visible', 'outline-offset'); if (!(parseFloat(o) < 0)) fails.push('.t2-rv-h focus ring is clipped by .t2-rv{overflow:hidden}: use a negative outline-offset'); }
 
+// focus must not scroll in under the fixed tab bar (76px, same as body padding) or the sets page's sticky star bar (~114px)
+checks++; { const b = decl('html', 'scroll-padding-bottom'); if (!(b && b.includes('76px'))) fails.push(`html scroll-padding-bottom is ${b}, want calc(76px + safe area) to clear the fixed .t2-tabbar`); }
+minPx('sets page: room under sticky .hud', 'html:has(.hud)', 'scroll-padding-top', 114);
+
 if (fails.length) { console.log('FAILED:\n  ' + fails.join('\n  ')); process.exit(1); }
 console.log(`a11y css verified ✓ (${checks} checks)`);
